@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>RAZ BOT · WhatsApp Control</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="logo">R</div><div><strong>RAZ BOT</strong><small>WHATSAPP CONTROL PANEL</small></div></div>
+      <div class="top-actions"><span id="connection-pill" class="pill off">DISCONNECTED</span><button id="logout" class="ghost" hidden>Logout</button></div>
+    </header>
+    <section id="login-panel" class="login panel">
+      <p class="eyebrow">SECURE ACCESS</p><h1>RAZ BOT Dashboard</h1>
+      <p class="muted">Dashboard password डालकर sign in करें।</p>
+      <form id="login-form"><label for="password">Dashboard Password</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" type="submit">Sign in</button></form>
+      <p id="login-note" class="note"></p>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="grid">
+        <section class="panel wide">
+          <div class="section-head"><div><p class="eyebrow">WHATSAPP ACCOUNT</p><h2>Number Pairing</h2></div><span id="wa-state" class="muted">Not connected</span></div>
+          <p class="muted">Country code के साथ नंबर डालें। Pairing code केवल अपने या अधिकृत WhatsApp account पर इस्तेमाल करें।</p>
+          <div class="inline"><input id="phone" inputmode="numeric" placeholder="91XXXXXXXXXX"><button id="pair" class="primary">Get Pairing Code</button></div>
+          <div id="pair-result" class="pair-result" hidden><span>PAIRING CODE</span><strong id="pair-code"></strong><p id="pair-help"></p></div>
+          <div class="inline wrap"><button id="refresh-status" class="secondary">Refresh Status</button><button id="disconnect" class="danger">Disconnect & reset session</button></div>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">AI AUTOMATION</p><h2>Auto Reply</h2>
+          <label class="switch-line"><span>Enable Auto Reply</span><input id="auto-enabled" type="checkbox"><i></i></label>
+          <label for="percentage">Reply percentage <b id="percentage-value">50%</b></label>
+          <input id="percentage" type="range" min="0" max="100" value="50">
+          <label for="language">Reply language</label><select id="language"><option>Hindi</option><option>Hinglish</option><option>English</option></select>
+          <label for="style">Reply style</label><select id="style"><option>Natural and friendly</option><option>Professional</option><option>Casual</option></select>
+          <button id="save-settings" class="primary full">Save Auto Reply Settings</button>
+          <p class="note">AI पहले message की जरूरत जाँचेगा। सामान्य बातचीत, spam और forwarded messages को छोड़ देगा। Percentage केवल eligible messages पर लागू होता है।</p>
+        </section>
+        <section class="panel">
+          <div class="section-head"><div><p class="eyebrow">GROUP FILTER</p><h2>Auto Reply Groups</h2></div><button id="load-groups" class="secondary">Load Groups</button></div>
+          <p class="muted">केवल चुने हुए groups में Auto Reply काम करेगा।</p>
+          <div id="groups" class="groups"><p class="muted">WhatsApp connect करके Load Groups दबाएँ।</p></div>
+          <button id="save-groups" class="primary full">Save Group Selection</button>
+          <p id="group-note" class="note"></p>
+        </section>
+        <section class="panel wide">
+          <div class="section-head"><div><p class="eyebrow">PROVIDER CREDENTIALS</p><h2>API Manager</h2></div><span id="key-count" class="pill">0 KEYS</span></div>
+          <p class="muted">Gemini या OpenAI API key जोड़ें। Keys worker की private persistent storage में रहेंगी; browser और GitHub में नहीं।</p>
+          <div class="inline wrap"><select id="provider"><option value="Gemini">Google Gemini</option><option value="OpenAI">OpenAI</option></select><input id="api-key" type="password" placeholder="Paste API key" autocomplete="off"><button id="add-key" class="primary">Add & Verify</button></div>
+          <div id="keys" class="keys"><p class="muted">No API keys added.</p></div>
+          <p id="api-note" class="note"></p>
+        </section>
+      </div>
+    </section>
+    <footer>RAZ BOT · Pairing, AI Auto Reply and API Manager</footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
