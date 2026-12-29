@@ -77,7 +77,7 @@ function messageText(message) {
 }
 function isForwarded(message) {
   const m = message?.message || {};
-  return Boolean(m.extendedTextMessage?.contextInfo?.isForwarded || m.imageMessage?.contextInfo?.isForwarded || m.videoMessage?.contextInfo?.isForwarded);
+  return Boolean(m.extendedTextMessage?.contextInfo?.isForwarded || (m.extendedTextMessage?.contextInfo?.forwardingScore || 0) > 0 || m.imageMessage?.contextInfo?.isForwarded || (m.imageMessage?.contextInfo?.forwardingScore || 0) > 0 || m.videoMessage?.contextInfo?.isForwarded || (m.videoMessage?.contextInfo?.forwardingScore || 0) > 0);
 }
 function isBotOrSystem(message) {
   const jid = String(message?.key?.participant || message?.key?.remoteJid || "");
@@ -326,7 +326,7 @@ app.post("/keys/:id/check", async (req, res) => {
   const key = settings.apiKeys.find(k => k.id === req.params.id);
   if (!key) return res.status(404).json({ error: "API key not found." });
   try { key.status = await verifyKey(key.provider, key.secret); key.healthMessage = ""; }
-  catch (error) { key.status = "invalid"; key.healthMessage = String(error.message || error).slice(0, 180); }
+  catch (error) { key.status = error.status === 429 ? "quota-exceeded" : "invalid"; key.healthMessage = String(error.message || error).slice(0, 180); }
   key.checkedAt = new Date().toISOString();
   saveSettings();
   res.json({ ok: true, key: { id: key.id, provider: key.provider, label: key.label, status: key.status, healthMessage: key.healthMessage } });
