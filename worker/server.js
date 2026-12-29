@@ -150,8 +150,6 @@ async function handleAutoReply(message) {
   if (now - (lastReplyByGroup.get(groupId) || 0) < 60000 || replyInFlight.has(groupId)) return;
   replyInFlight.add(groupId);
   try {
-    const percentage = Math.max(0, Math.min(100, Number(settings.replyPercentage ?? 50)));
-    if (percentage === 0 || Math.random() * 100 >= percentage) return;
     const language = ["Hindi", "Hinglish", "English"].includes(settings.replyLanguage) ? settings.replyLanguage : "Hindi";
     const prompt = [
       "You are a careful assistant participating in a WhatsApp group.",
@@ -166,6 +164,8 @@ async function handleAutoReply(message) {
     ].join("\n");
     const decision = parseDecision(await callAI(prompt));
     if (!decision || decision.should_reply !== true || typeof decision.reply !== "string") return;
+    const percentage = Math.max(0, Math.min(100, Number(settings.replyPercentage ?? 50)));
+    if (percentage === 0 || Math.random() * 100 >= percentage) return;
     const reply = decision.reply.trim().slice(0, 900);
     if (!reply) return;
     await socket.sendMessage(groupId, { text: reply }, { quoted: message });
