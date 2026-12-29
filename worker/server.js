@@ -298,13 +298,13 @@ async function verifyKey(provider, secret) {
       signal: AbortSignal.timeout(15000)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error?.message || "Gemini verification failed.");
+    if (!response.ok) { const error = new Error(data.error?.message || "Gemini verification failed."); error.status = response.status; throw error; }
     return "active";
   }
   if (name.includes("openai")) {
     const response = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: "Bearer " + secret }, signal: AbortSignal.timeout(15000) });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error?.message || "OpenAI verification failed.");
+    if (!response.ok) { const error = new Error(data.error?.message || "OpenAI verification failed."); error.status = response.status; throw error; }
     return "active";
   }
   throw new Error("Only Gemini and OpenAI keys are supported.");
@@ -317,7 +317,7 @@ app.post("/keys", async (req, res) => {
   const key = { id: crypto.randomUUID(), provider, label: provider + " " + (settings.apiKeys.filter(k => k.provider.toLowerCase() === provider.toLowerCase()).length + 1), secret, status: "checking", healthMessage: "", checkedAt: new Date().toISOString() };
   settings.apiKeys.push(key);
   try { key.status = await verifyKey(provider, secret); key.healthMessage = ""; }
-  catch (error) { key.status = "invalid"; key.healthMessage = String(error.message || error).slice(0, 180); }
+  catch (error) { key.status = error.status === 429 ? "quota-exceeded" : "invalid"; key.healthMessage = String(error.message || error).slice(0, 180); }
   key.checkedAt = new Date().toISOString();
   saveSettings();
   res.json({ ok: true, key: { id: key.id, provider: key.provider, label: key.label, status: key.status, healthMessage: key.healthMessage } });
