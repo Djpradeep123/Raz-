@@ -180,6 +180,20 @@ async function handleAutoReply(message) {
   if (isForwarded(message) || isBotOrSystem(message)) return;
   const groupId = message.key.remoteJid;
   if (!(settings.autoReplyGroups || []).includes(groupId)) return;
+  // Skip replies inside another member's thread; standalone posts still qualify.
+  const body = message?.message || {};
+  const context = body.extendedTextMessage?.contextInfo ||
+    body.imageMessage?.contextInfo || body.videoMessage?.contextInfo ||
+    body.documentMessage?.contextInfo || body.stickerMessage?.contextInfo || {};
+  if (context.stanzaId || context.quotedMessage) {
+    const quotedAuthor = String(context.participant || "");
+    const ownId = String(socket?.user?.id || "");
+    const ownNumber = ownId.split("@")[0].split(":")[0].replace(/\D/g, "");
+    const quotedNumber = quotedAuthor.split("@")[0].split(":")[0].replace(/\D/g, "");
+    const quotedIsBot = context.quotedMessage?.key?.fromMe === true ||
+      (!!ownNumber && !!quotedNumber && ownNumber === quotedNumber);
+    if (!quotedIsBot) return;
+  }
   const text = messageText(message);
   if (!text || text.length < 3 || /^https?:\/\//i.test(text)) return;
   if (message.key.id) {
