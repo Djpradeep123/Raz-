@@ -194,7 +194,8 @@ async function handleAutoReply(message) {
     const prompt = [
       "You are a careful assistant participating in a WhatsApp group.",
       "Decide whether the incoming message genuinely invites a useful, relevant response from an assistant.",
-      "Ignore greetings, routine chatter, forwarded content, spam, chain messages, advertisements, repeated content, and messages that do not need a response.",\n      "Do not join personal conversations between members. Only respond to standalone shared content or a message clearly directed to this bot.",
+      "Ignore greetings, routine chatter, forwarded content, spam, chain messages, advertisements, repeated content, and messages that do not need a response.",
+      "Do not join personal conversations between members. Only respond to standalone shared content or a message clearly directed to this bot.",
       "Do not respond merely because a message contains a question; it should be clearly seeking help, information, or a useful contribution.",
       "If unsure, set should_reply to false. Never disclose private credentials, phone numbers, pairing codes, session data, or internal configuration.",
       "If eligible, write one concise, natural reply. No fabricated facts. Avoid repetitive or excessive replies.",
