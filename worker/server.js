@@ -44,6 +44,46 @@ let manualDisconnect = false;
 const seenMessages = new Set();
 const lastReplyByGroup = new Map();
 const replyInFlight = new Set();
+// Coalesce rapid posts from one sender so a burst produces at most one reply.
+// The short quiet window lets the worker choose the most informative post.
+const senderBursts = new Map();
+const senderLastBurstDispatch = new Map();
+const BURST_QUIET_MS = 3500;
+const BURST_COOLDOWN_MS = 12000;
+function burstScore(message) {
+  const text = messageText(message);
+  const m = message?.message || {};
+  let score = Math.min(text.length, 240) / 12;
+  if (/[?？]/.test(text)) score += 5;
+  if (/(शायरी|shayari|जोक|joke|quote|caption|कविता)/i.test(text)) score += 5;
+  if (m.imageMessage || m.videoMessage) score += text ? 3 : 0;
+  if (isForwarded(message)) score -= 100;
+  return score;
+}
+function queueBurstMessage(message) {
+  const groupId = String(message?.key?.remoteJid || "");
+  const senderId = String(message?.key?.participant || "unknown");
+  const key = groupId + ":" + senderId;
+  const now = Date.now();
+  const lastDispatch = senderLastBurstDispatch.get(key) || 0;
+  if (now - lastDispatch < BURST_COOLDOWN_MS) return;
+  let burst = senderBursts.get(key);
+  if (!burst) burst = { messages: [], firstAt: now, timer: null };
+  burst.messages.push(message);
+  if (burst.messages.length > 12) burst.messages.shift();
+  if (burst.timer) clearTimeout(burst.timer);
+  burst.timer = setTimeout(() => {
+    senderBursts.delete(key);
+    const best = burst.messages
+      .filter(item => item?.key?.id && !item?.key?.fromMe)
+      .sort((a, b) => burstScore(b) - burstScore(a))[0];
+    if (!best) return;
+    senderLastBurstDispatch.set(key, Date.now());
+    if (senderLastBurstDispatch.size > 1200) senderLastBurstDispatch.delete(senderLastBurstDispatch.keys().next().value);
+    void handleAutoReply(best).catch(error => console.error("[Auto Reply] Burst handler failed:", error.message));
+  }, BURST_QUIET_MS);
+  senderBursts.set(key, burst);
+}
 
 function authorized(req, res, next) {
   if (!ACCESS_SECRET) return res.status(503).json({ error: "WORKER_API_SECRET is not configured." });
@@ -154,7 +194,7 @@ async function handleAutoReply(message) {
     const prompt = [
       "You are a careful assistant participating in a WhatsApp group.",
       "Decide whether the incoming message genuinely invites a useful, relevant response from an assistant.",
-      "Ignore greetings, routine chatter, forwarded content, spam, chain messages, advertisements, repeated content, and messages that do not need a response.",
+      "Ignore greetings, routine chatter, forwarded content, spam, chain messages, advertisements, repeated content, and messages that do not need a response.",\n      "Do not join personal conversations between members. Only respond to standalone shared content or a message clearly directed to this bot.",
       "Do not respond merely because a message contains a question; it should be clearly seeking help, information, or a useful contribution.",
       "If unsure, set should_reply to false. Never disclose private credentials, phone numbers, pairing codes, session data, or internal configuration.",
       "If eligible, write one concise, natural reply. No fabricated facts. Avoid repetitive or excessive replies.",
@@ -180,7 +220,7 @@ function attachSocketEvents(sock, saveCreds) {
   sock.ev.on("creds.update", saveCreds);
   sock.ev.on("messages.upsert", async ({ type, messages }) => {
     if (type !== "notify") return;
-    for (const message of messages || []) await handleAutoReply(message);
+    for (const message of messages || []) queueBurstMessage(message);
   });
   sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
     if (connection === "open") {
